@@ -1,0 +1,48 @@
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: keda-rabbitmq-auth
+  namespace: etl
+spec:
+  secretTargetRef:
+    - parameter: host
+      name: etl-secrets
+      key: RABBITMQ_HTTP_HOST
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: etl-worker-scaler
+  namespace: etl
+spec:
+  scaleTargetRef:
+    name: etl-worker
+  pollingInterval: 5
+  cooldownPeriod: 30
+  minReplicaCount: 0
+  maxReplicaCount: 15
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          policies:
+            - type: Pods
+              value: 5
+              periodSeconds: 10
+        scaleDown:
+          stabilizationWindowSeconds: 20
+          policies:
+            - type: Pods
+              value: 5
+              periodSeconds: 15
+  triggers:
+    - type: rabbitmq
+      metadata:
+        protocol: http
+        queueName: etl.jobs
+        mode: QueueLength
+        value: "5"
+        activationValue: "0"
+      authenticationRef:
+        name: keda-rabbitmq-auth

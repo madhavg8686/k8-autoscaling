@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: etl-worker
+  namespace: etl
+  labels:
+    app: etl-worker
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: etl-worker
+  template:
+    metadata:
+      labels:
+        app: etl-worker
+    spec:
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: worker
+          image: etl-worker:latest
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: etl-config
+            - secretRef:
+                name: etl-secrets
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi

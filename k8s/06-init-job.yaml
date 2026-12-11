@@ -1,0 +1,23 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: etl-init
+  namespace: etl
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app: etl-init
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: init
+          image: etl-worker:latest
+          imagePullPolicy: IfNotPresent
+          command: ["python", "init_infra.py"]
+          envFrom:
+            - configMapRef:
+                name: etl-config
+            - secretRef:
+                name: etl-secrets
