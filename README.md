@@ -36,8 +36,8 @@ producer.py --(CSV)--> MinIO (bucket: incoming)
 
 2. Build local container images:
    ```bash
-   docker build -t etl-worker:latest ./worker
-   docker build -t etl-producer:latest ./producer
+   docker build -t etl-worker:1.0.0 ./worker
+   docker build -t etl-producer:1.0.0 ./producer
    ```
 
 3. Deploy infrastructure, init job, worker, and KEDA ScaledObject:
@@ -60,7 +60,7 @@ producer.py --(CSV)--> MinIO (bucket: incoming)
      restartPolicy: Never
      containers:
        - name: producer
-         image: etl-producer:latest
+         image: etl-producer:1.0.0
          imagePullPolicy: IfNotPresent
          args: ["--count", "200", "--size-kb", "50"]
          envFrom:
@@ -85,3 +85,18 @@ producer.py --(CSV)--> MinIO (bucket: incoming)
    kubectl get pods -n etl -w
    kubectl get hpa -n etl -w
    ```
+
+## Tests
+
+The worker's parsing, load and retry rules have unit tests that need no cluster:
+
+```bash
+pip install -r worker/requirements.txt pytest
+pytest worker/tests
+```
+
+## Known limitations
+
+- RabbitMQ, MinIO and Postgres use temporary storage, so restarting them loses their data.
+- The credentials in `k8s/02-secret.yaml` are local demo values. Do not reuse them.
+- Failed jobs are retried immediately, with no delay between attempts.
