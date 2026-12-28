@@ -13,8 +13,13 @@ spec:
       restartPolicy: OnFailure
       containers:
         - name: init
-          image: etl-worker:latest
+          image: etl-worker:1.0.0
           imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           command: ["python", "init_infra.py"]
           envFrom:
             - configMapRef:
